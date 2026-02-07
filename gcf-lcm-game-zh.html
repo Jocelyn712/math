@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>公因數公倍數闖關賽 🎯</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700;900&display=swap');
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Noto Sans TC', sans-serif;
+      min-height: 100vh;
+      background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+      color: #eee;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .container {
+      max-width: 480px;
+      width: 100%;
+    }
+    h1 {
+      text-align: center;
+      font-size: 1.75rem;
+      margin-bottom: 8px;
+      text-shadow: 0 0 20px rgba(255,200,100,0.4);
+    }
+    .subtitle {
+      text-align: center;
+      opacity: 0.9;
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+    .screen {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+    .screen.active { display: block; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    .card {
+      background: rgba(255,255,255,0.08);
+      border-radius: 20px;
+      padding: 28px;
+      border: 2px solid rgba(255,255,255,0.15);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+    }
+    .level-btns {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .level-btn {
+      padding: 18px 24px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 14px;
+      cursor: pointer;
+      transition: transform 0.2s, box-shadow 0.2s;
+      font-family: inherit;
+    }
+    .level-btn:hover { transform: scale(1.02); box-shadow: 0 6px 24px rgba(0,0,0,0.3); }
+    .level-btn:active { transform: scale(0.98); }
+    .level-btn.gcf { background: linear-gradient(135deg, #667eea, #764ba2); color: #fff; }
+    .level-btn.lcm { background: linear-gradient(135deg, #f093fb, #f5576c); color: #fff; }
+    .level-btn.mix { background: linear-gradient(135deg, #4facfe, #00f2fe); color: #1a1a2e; }
+    .question-text {
+      font-size: 1.15rem;
+      margin-bottom: 20px;
+      line-height: 1.6;
+      text-align: center;
+    }
+    .numbers {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      margin-bottom: 24px;
+    }
+    .num-box {
+      width: 72px;
+      height: 72px;
+      background: linear-gradient(145deg, #667eea, #764ba2);
+      border-radius: 16px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 2rem;
+      font-weight: 900;
+      box-shadow: 0 6px 20px rgba(102,126,234,0.4);
+    }
+    .choices {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+    .choice {
+      padding: 16px;
+      font-size: 1.2rem;
+      font-weight: 700;
+      border: 3px solid rgba(255,255,255,0.2);
+      border-radius: 14px;
+      background: rgba(255,255,255,0.1);
+      color: #fff;
+      cursor: pointer;
+      transition: all 0.2s;
+      font-family: inherit;
+    }
+    .choice:hover {
+      background: rgba(255,255,255,0.2);
+      border-color: rgba(255,255,255,0.4);
+    }
+    .choice.correct { background: #10b981; border-color: #059669; }
+    .choice.wrong { background: #ef4444; border-color: #dc2626; opacity: 0.8; }
+    .choice.disabled { pointer-events: none; opacity: 0.7; }
+    .score-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 20px;
+      font-weight: 700;
+    }
+    .progress-wrap {
+      height: 8px;
+      background: rgba(255,255,255,0.2);
+      border-radius: 4px;
+      overflow: hidden;
+      flex: 1;
+      max-width: 200px;
+      margin: 0 12px;
+    }
+    .progress-fill {
+      height: 100%;
+      background: linear-gradient(90deg, #4ade80, #22c55e);
+      border-radius: 4px;
+      transition: width 0.3s ease;
+    }
+    .result-msg {
+      text-align: center;
+      font-size: 1.3rem;
+      font-weight: 700;
+      margin-top: 16px;
+      min-height: 32px;
+    }
+    .result-msg.correct { color: #4ade80; }
+    .result-msg.wrong { color: #f87171; }
+    .next-btn {
+      width: 100%;
+      margin-top: 20px;
+      padding: 14px;
+      font-size: 1.1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #4ade80, #22c55e);
+      color: #1a1a2e;
+      cursor: pointer;
+      font-family: inherit;
+      display: none;
+    }
+    .next-btn.show { display: block; animation: fadeIn 0.3s; }
+    .next-btn:hover { filter: brightness(1.1); }
+    .end-card {
+      text-align: center;
+    }
+    .end-card h2 { font-size: 1.5rem; margin-bottom: 12px; }
+    .end-card .score-display { font-size: 2.5rem; margin: 16px 0; color: #4ade80; }
+    .end-card .comment { margin-bottom: 20px; opacity: 0.9; }
+    .restart-btn {
+      padding: 14px 28px;
+      font-size: 1rem;
+      font-weight: 700;
+      border: none;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #667eea, #764ba2);
+      color: #fff;
+      cursor: pointer;
+      font-family: inherit;
+    }
+    .restart-btn:hover { filter: brightness(1.1); }
+
+    #fireworksCanvas {
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100vw;
+      height: 100vh;
+      pointer-events: none;
+      z-index: 9999;
+    }
+    .correct-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 10000;
+    }
+    .correct-overlay .big-text {
+      font-size: clamp(2rem, 8vw, 4rem);
+      font-weight: 700;
+      color: #fff;
+      text-shadow: 0 0 30px rgba(255,200,50,0.9), 0 0 60px rgba(255,100,50,0.6);
+      animation: popIn 0.5s ease-out, pulse 0.6s ease 0.5s infinite alternate;
+    }
+    @keyframes popIn {
+      0% { transform: scale(0.3); opacity: 0; }
+      60% { transform: scale(1.15); }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.08); }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="fireworksCanvas" aria-hidden="true"></canvas>
+  <div class="correct-overlay" id="correctOverlay" style="display:none;">
+    <span class="big-text" id="correctBigText"></span>
+  </div>
+
+  <div class="container">
+    <h1>🎯 公因數公倍數闖關賽</h1>
+    <p class="subtitle">選一關開始挑戰，答對越多越厲害！</p>
+
+    <div id="startScreen" class="screen active">
+      <div class="card">
+        <div class="level-btns">
+          <button class="level-btn gcf" data-mode="gcf">🔢 最大公因數關卡</button>
+          <button class="level-btn lcm" data-mode="lcm">📐 最小公倍數關卡</button>
+          <button class="level-btn mix" data-mode="mix">🌟 混合挑戰</button>
+        </div>
+      </div>
+    </div>
+
+    <div id="gameScreen" class="screen">
+      <div class="card">
+        <div class="score-bar">
+          <span>第 <span id="currentQ">1</span> / 5 題</span>
+          <div class="progress-wrap"><div class="progress-fill" id="progressFill" style="width:20%"></div></div>
+          <span>得分 <span id="score">0</span></span>
+        </div>
+        <p class="question-text" id="questionText"></p>
+        <div class="numbers">
+          <div class="num-box" id="numA">?</div>
+          <div class="num-box" id="numB">?</div>
+        </div>
+        <div class="choices" id="choices"></div>
+        <p class="result-msg" id="resultMsg"></p>
+        <button class="next-btn" id="nextBtn">下一題 →</button>
+      </div>
+    </div>
+
+    <div id="endScreen" class="screen">
+      <div class="card end-card">
+        <h2 id="endTitle">🎉 闖關結束！</h2>
+        <p class="score-display" id="endScore">0 / 5</p>
+        <p class="comment" id="endComment"></p>
+        <button class="restart-btn" id="restartBtn">再玩一次</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function gcd(a, b) {
+      a = Math.abs(a);
+      b = Math.abs(b);
+      while (b) { const t = b; b = a % b; a = t; }
+      return a;
+    }
+    function lcm(a, b) {
+      return Math.abs(a * b) / gcd(a, b);
+    }
+
+    const MODES = {
+      gcf: { name: '最大公因數', getQuestion, getRightAnswer: (a, b) => gcd(a, b), getWrongOptions },
+      lcm: { name: '最小公倍數', getQuestion, getRightAnswer: (a, b) => lcm(a, b), getWrongOptions },
+      mix: { name: '混合', getQuestion, getRightAnswer: null, getWrongOptions: null }
+    };
+
+    function getQuestion(mode, a, b) {
+      if (mode === 'gcf') return `下面兩個數的<strong>最大公因數</strong>是多少？`;
+      if (mode === 'lcm') return `下面兩個數的<strong>最小公倍數</strong>是多少？`;
+      return null;
+    }
+
+    function pickTwoNumbers(mode) {
+      const pool = [6,8,9,10,12,14,15,16,18,20,21,24,27,28,30,32,36,40,42,48];
+      let a = pool[Math.floor(Math.random() * pool.length)];
+      let b = pool[Math.floor(Math.random() * pool.length)];
+      if (a === b) b = pool[(pool.indexOf(a) + 1) % pool.length];
+      if (a > b) [a, b] = [b, a];
+      return { a, b };
+    }
+
+    function getWrongOptions(right, mode) {
+      const opts = new Set([right]);
+      if (mode === 'gcf') {
+        const candidates = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].filter(x => x !== right && x <= Math.max(right + 3, 10));
+        while (opts.size < 4 && candidates.length) {
+          const x = candidates.splice(Math.floor(Math.random() * candidates.length), 1)[0];
+          if (x > 0) opts.add(x);
+        }
+      } else {
+        const off = [-12, -8, -4, -2, -1, 1, 2, 4, 6, 8, 10, 12];
+        for (const d of off) {
+          const x = right + d;
+          if (x > 0 && x !== right) opts.add(x);
+          if (opts.size >= 4) break;
+        }
+      }
+      return [...opts].sort((x, y) => x - y);
+    }
+
+    let state = { mode: 'gcf', a: 0, b: 0, qIndex: 0, total: 5, score: 0, rightAnswer: 0 };
+
+    function showScreen(id) {
+      document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+      document.getElementById(id).classList.add('active');
+    }
+
+    function startGame(mode) {
+      state.mode = mode;
+      state.qIndex = 0;
+      state.score = 0;
+      showScreen('gameScreen');
+      nextQuestion();
+    }
+
+    function nextQuestion() {
+      const isMix = state.mode === 'mix';
+      const mode = isMix ? (Math.random() < 0.5 ? 'gcf' : 'lcm') : state.mode;
+      const { a, b } = pickTwoNumbers(mode);
+      state.a = a;
+      state.b = b;
+      state.rightAnswer = mode === 'gcf' ? gcd(a, b) : lcm(a, b);
+      state.currentMode = mode;
+
+      const questionText = getQuestion(mode, a, b);
+      const mixQuestion = isMix
+        ? (mode === 'gcf' ? '下面兩個數的<strong>最大公因數</strong>是多少？' : '下面兩個數的<strong>最小公倍數</strong>是多少？')
+        : '';
+
+      document.getElementById('questionText').innerHTML = isMix ? mixQuestion : questionText;
+      document.getElementById('numA').textContent = a;
+      document.getElementById('numB').textContent = b;
+      document.getElementById('currentQ').textContent = state.qIndex + 1;
+      document.getElementById('score').textContent = state.score;
+      document.getElementById('progressFill').style.width = (state.qIndex / state.total) * 100 + '%';
+      document.getElementById('resultMsg').textContent = '';
+      document.getElementById('resultMsg').className = 'result-msg';
+      document.getElementById('nextBtn').classList.remove('show');
+
+      const options = getWrongOptions(state.rightAnswer, mode);
+      const choicesEl = document.getElementById('choices');
+      choicesEl.innerHTML = options.map(n => `<button class="choice" data-value="${n}">${n}</button>`).join('');
+      choicesEl.querySelectorAll('.choice').forEach(btn => {
+        btn.addEventListener('click', () => onChoice(btn, Number(btn.dataset.value)));
+      });
+    }
+
+    const CORRECT_PHRASES = [
+      '天才！太強了！🌟',
+      '完美！不可思議！🎉',
+      '神級表現！🔥',
+      '傳說級答題！👑',
+      '腦袋開掛啦！💥',
+      '無人能擋！⚡',
+      '閃亮亮答對！✨',
+      '冠軍就是你！🏆'
+    ];
+
+    function runFireworks() {
+      const canvas = document.getElementById('fireworksCanvas');
+      const ctx = canvas.getContext('2d');
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+
+      const particles = [];
+      const colors = ['#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff8c42','#c44dff','#00f2fe'];
+      let animId;
+
+      function createBurst(x, y, count) {
+        for (let i = 0; i < count; i++) {
+          const angle = (Math.PI * 2 * i) / count + Math.random();
+          const v = 4 + Math.random() * 8;
+          particles.push({
+            x, y,
+            vx: Math.cos(angle) * v,
+            vy: Math.sin(angle) * v,
+            color: colors[Math.floor(Math.random() * colors.length)],
+            life: 1,
+            decay: 0.012 + Math.random() * 0.01,
+            size: 2 + Math.random() * 3
+          });
+        }
+      }
+
+      function loop() {
+        ctx.fillStyle = 'rgba(0,0,0,0.12)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.15;
+          p.life -= p.decay;
+          if (p.life <= 0) { particles.splice(i, 1); continue; }
+          ctx.globalAlpha = p.life;
+          ctx.fillStyle = p.color;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        ctx.globalAlpha = 1;
+        if (particles.length > 0) animId = requestAnimationFrame(loop);
+        else ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }
+
+      createBurst(canvas.width / 2, canvas.height / 2, 80);
+      setTimeout(() => {
+        createBurst(canvas.width * 0.3, canvas.height * 0.4, 50);
+        createBurst(canvas.width * 0.7, canvas.height * 0.5, 50);
+      }, 150);
+      setTimeout(() => {
+        createBurst(canvas.width * 0.5, canvas.height * 0.3, 45);
+        createBurst(canvas.width * 0.2, canvas.height * 0.7, 45);
+        createBurst(canvas.width * 0.8, canvas.height * 0.6, 45);
+      }, 350);
+      loop();
+      setTimeout(() => {
+        cancelAnimationFrame(animId);
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+      }, 2800);
+    }
+
+    function showCorrectCelebration() {
+      const overlay = document.getElementById('correctOverlay');
+      const bigText = document.getElementById('correctBigText');
+      bigText.textContent = CORRECT_PHRASES[Math.floor(Math.random() * CORRECT_PHRASES.length)];
+      overlay.style.display = 'flex';
+      runFireworks();
+      setTimeout(() => {
+        overlay.style.display = 'none';
+      }, 2500);
+    }
+
+    function onChoice(btn, value) {
+      document.querySelectorAll('.choice').forEach(b => b.classList.add('disabled'));
+      const correct = value === state.rightAnswer;
+      if (correct) {
+        state.score++;
+        showCorrectCelebration();
+      }
+      btn.classList.add(correct ? 'correct' : 'wrong');
+      const correctBtn = [...document.querySelectorAll('.choice')].find(b => Number(b.dataset.value) === state.rightAnswer);
+      if (!correct && correctBtn) correctBtn.classList.add('correct');
+      document.getElementById('resultMsg').textContent = correct ? '✅ 答對了！' : `❌ 答案是 ${state.rightAnswer}，再想想看！`;
+      document.getElementById('resultMsg').className = 'result-msg ' + (correct ? 'correct' : 'wrong');
+      document.getElementById('score').textContent = state.score;
+      document.getElementById('nextBtn').classList.add('show');
+    }
+
+    document.getElementById('nextBtn').addEventListener('click', () => {
+      state.qIndex++;
+      if (state.qIndex >= state.total) {
+        showScreen('endScreen');
+        document.getElementById('endScore').textContent = state.score + ' / ' + state.total;
+        const comments = [
+          '太強了！你是公因數公倍數小達人～',
+          '很不錯喔！多練習會更熟練。',
+          '再闖關幾次，你一定會更厲害！'
+        ];
+        const idx = state.score >= 4 ? 0 : state.score >= 3 ? 1 : 2;
+        document.getElementById('endComment').textContent = comments[idx];
+      } else nextQuestion();
+    });
+
+    document.querySelectorAll('.level-btn').forEach(btn => {
+      btn.addEventListener('click', () => startGame(btn.dataset.mode));
+    });
+    document.getElementById('restartBtn').addEventListener('click', () => showScreen('startScreen'));
+  </script>
+</body>
+</html>
